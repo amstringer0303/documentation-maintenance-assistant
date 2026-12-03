@@ -50,8 +50,8 @@ Dry-run mode does not send email or update alert history.
 - Search and runtime limits: `config.toml`, `[budgets]`.
 - State file: `config.toml`, `state.path`.
 
-Keep `config.toml` free of secrets. It may be committed when it contains only
-IDs and public URLs. Do not commit credentials or `.env`.
+Keep deployment settings in the local, ignored `config.toml`. Use
+`config.example.toml` for a public example.
 
 ## Credentials
 
@@ -76,8 +76,9 @@ permissions or scan Drive.
 ### GitHub Actions
 
 Add repository Actions secrets with the same names. The workflow passes them to
-the review process. Configure `config.toml` in the repository with public IDs
-and URLs.
+the review process. Store the complete local `config.toml` in the
+`DOCS_MAINTENANCE_CONFIG_TOML` Actions secret. The runner uses this file
+without publishing it or uploading review reports as artifacts.
 
 For Gmail SMTP, the account needs 2-Step Verification and an app password.
 Google may disable app passwords for managed accounts or accounts using
@@ -116,10 +117,9 @@ manual dry-run is false or the schedule runs.
 
 ## Persistent state
 
-The workflow restores `review_state.json` from the private
-`docs-maintenance-state` branch and pushes updates back. State contains
-fingerprints, URLs, timestamps, and provider response IDs, not full document
-bodies.
+The workflow restores `review_state.json` from the `docs-maintenance-state`
+branch and saves finding fingerprints and email acceptance references.
+Source URLs and finding details stay out of the committed state.
 
 State and run reports are not modification evidence: report status is
 `No actionable changes found in the checked sources`, never a claim that

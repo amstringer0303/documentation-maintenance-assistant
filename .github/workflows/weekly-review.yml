@@ -69,21 +69,25 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          DOCS_MAINTENANCE_CONFIG: config.toml
+          REVIEW_CONFIG_TOML: ${{ secrets.DOCS_MAINTENANCE_CONFIG_TOML }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            docs-maintenance dry-run
-          else
-            docs-maintenance run
+          if [ -z "$REVIEW_CONFIG_TOML" ]; then
+            echo "::error::The private review configuration secret is missing."
+            exit 1
           fi
-
-      - uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true')
-        with:
-          name: documentation-maintenance-report
-          path: reports/
-          if-no-files-found: error
+          umask 077
+          export DOCS_MAINTENANCE_CONFIG="$RUNNER_TEMP/review-config.toml"
+          printf '%s\n' "$REVIEW_CONFIG_TOML" > "$DOCS_MAINTENANCE_CONFIG"
+          review_command=run
+          if [ "$DRY_RUN" = "true" ]; then
+            review_command=dry-run
+          fi
+          if ! docs-maintenance "$review_command" > "$RUNNER_TEMP/review.log" 2>&1; then
+            echo "::error::The review failed. Run it locally with the private configuration for details."
+            exit 1
+          fi
+          echo "Review completed. Full reports are kept off the public workflow."
 
       - name: Save persistent state
         if: (github.event_name == 'schedule' || inputs.dry_run == false) && (github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true')
@@ -100,7 +104,19 @@ jobs:
           cd /tmp/docs-maintenance-state
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp "$GITHUB_WORKSPACE/review_state.json" review_state.json
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          source = Path(os.environ["GITHUB_WORKSPACE"]) / "review_state.json"
+          state = json.loads(source.read_text())
+          public_state = {
+              "findings": {fingerprint: {} for fingerprint in state.get("findings", {})},
+              "emails": state.get("emails", {}),
+          }
+          Path("review_state.json").write_text(json.dumps(public_state, indent=2) + "\n")
+          PYTHON
           git add review_state.json
           if ! git diff --cached --quiet; then
             git commit -m "Update documentation maintenance state"

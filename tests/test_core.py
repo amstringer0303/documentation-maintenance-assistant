@@ -184,14 +184,14 @@ def test_substack_article_style_content_has_no_maintenance_claim():
     article = SourceDocument(
         "substack",
         "fixture",
-        "OEDP introduction",
+        "Project introduction",
         "https://fixture.example/article",
         [
-            Passage("substack", "fixture", "OEDP introduction",
+            Passage("substack", "fixture", "Project introduction",
                     "https://fixture.example/article", "Article", "",
                     "The loudest conversations praise speed or warn about scale.",
                     "Article paragraph 1"),
-            Passage("substack", "fixture", "OEDP introduction",
+            Passage("substack", "fixture", "Project introduction",
                     "https://fixture.example/article", "Article", "",
                     "This Substack is reader-supported. To receive new posts and support our work, consider becoming a free or paid subscriber.",
                     "Article paragraph 2"),
@@ -228,7 +228,7 @@ def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
     body = (
         "# Review\n\nfirst line\nsecond line\n\n"
         "| Post | Result |\n| --- | --- |\n"
-        "| [OEDP](https://example.org/post) | **Checked** |\n\n"
+        "| [Project](https://example.org/post) | **Checked** |\n\n"
         "Evidence: https://example.org/evidence\n\n"
         "<img src=\"https://example.org/tracker\">\n"
     )
@@ -261,7 +261,7 @@ def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
             assert "<h1>Review</h1>" in html_body
             assert "<p>first line<br />\nsecond line</p>" in html_body
             assert "<table>" in html_body
-            assert '<a href="https://example.org/post">OEDP</a>' in html_body
+            assert '<a href="https://example.org/post">Project</a>' in html_body
             assert '<a href="https://example.org/evidence">' in html_body
             assert "<strong>Checked</strong>" in html_body
             assert "<img " not in html_body
