@@ -225,6 +225,14 @@ def test_postmark_error_includes_provider_reason_without_token(monkeypatch):
 def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
     from docs_maintenance.email import GmailSMTPEmail
 
+    body = (
+        "# Review\n\nfirst line\nsecond line\n\n"
+        "| Post | Result |\n| --- | --- |\n"
+        "| [OEDP](https://example.org/post) | **Checked** |\n\n"
+        "Evidence: https://example.org/evidence\n\n"
+        "<img src=\"https://example.org/tracker\">\n"
+    )
+
     class FakeSMTP:
         def __init__(self, host, port, timeout):
             assert (host, port) == ("smtp.gmail.com", 587)
@@ -246,14 +254,22 @@ def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
         def send_message(self, message):
             self.sent.append(message)
             assert message["To"] == "work@example.org"
+            assert message.get_content_type() == "multipart/alternative"
             plain_body = message.get_body(preferencelist=("plain",)).get_content()
             html_body = message.get_body(preferencelist=("html",)).get_content()
-            assert "first line\nsecond line" in plain_body
-            assert "<p>first line</p><p>second line</p>" in html_body
+            assert plain_body == body
+            assert "<h1>Review</h1>" in html_body
+            assert "<p>first line<br />\nsecond line</p>" in html_body
+            assert "<table>" in html_body
+            assert '<a href="https://example.org/post">OEDP</a>' in html_body
+            assert '<a href="https://example.org/evidence">' in html_body
+            assert "<strong>Checked</strong>" in html_body
+            assert "<img " not in html_body
+            assert "&lt;img " in html_body
 
     monkeypatch.setattr("docs_maintenance.email.smtplib.SMTP", FakeSMTP)
     result = GmailSMTPEmail("app-password").send(
-        "sender@gmail.com", ["work@example.org"], "test", "first line\nsecond line"
+        "sender@gmail.com", ["work@example.org"], "test", body
     )
     assert result == "accepted by Gmail SMTP"
 

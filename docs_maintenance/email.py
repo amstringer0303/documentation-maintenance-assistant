@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-import html
 import os
 import smtplib
 import ssl
 from email.message import EmailMessage
 
 import requests
+from markdown_it import MarkdownIt
 
 from docs_maintenance.models import RunReport
-from docs_maintenance.report import report_markdown
+
+
+EMAIL_MARKDOWN = MarkdownIt("gfm-like", {"html": False, "breaks": True})
 
 
 class PostmarkEmail:
@@ -53,12 +55,12 @@ class GmailSMTPEmail:
         message["To"] = ", ".join(recipients)
         message["Subject"] = subject
         message.set_content(body)
-        html_body = "".join(
-            f"<p>{html.escape(line)}</p>" if line else "<br>"
-            for line in body.splitlines()
-        )
+        html_body = EMAIL_MARKDOWN.render(body)
         message.add_alternative(
-            f"<html><body>{html_body}</body></html>",
+            "<html><head><style>"
+            "table { border-collapse: collapse; }"
+            "th, td { border: 1px solid #dadce0; padding: 6px 8px; }"
+            f"</style></head><body>{html_body}</body></html>",
             subtype="html",
         )
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
