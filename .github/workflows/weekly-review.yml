@@ -41,7 +41,7 @@ jobs:
           from pathlib import Path
 
           from docs_maintenance.config import Settings
-          from docs_maintenance.email import email_provider
+          from docs_maintenance.email import EMAIL_MARKDOWN, email_provider
 
           with Path(os.environ["GITHUB_EVENT_PATH"]).open() as event_file:
               inputs = json.load(event_file)["inputs"]
@@ -56,6 +56,14 @@ jobs:
               or inventory.count("| Archive only | Yes |") != 18
           ):
               raise SystemExit("Expected the completed review of 38 public OEDP posts.")
+          rendered = EMAIL_MARKDOWN.render(report)
+          if (
+              "<h1>OEDP Substack documentation review</h1>" not in rendered
+              or rendered.count("<tr>") != 39
+              or '<a href="https://openenvironmentaldataproject.substack.com/archive">' not in rendered
+          ):
+              raise SystemExit("Report headings, links, or post table did not render correctly.")
+          print("Verified HTML headings, clickable links, and the 38-row post table.")
           settings = Settings.load()
           if (
               not settings.email_enabled
@@ -74,7 +82,7 @@ jobs:
           receipt = provider.send(
               settings.sender,
               settings.recipients,
-              "OEDP Substack documentation review",
+              "OEDP Substack documentation review (formatting corrected)",
               report,
           )
           if receipt != "accepted by Gmail SMTP":
