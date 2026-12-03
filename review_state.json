@@ -1,11 +1,8 @@
 {
-  "article_urls": [
-    "https://openenvironmentaldataproject.substack.com/p/oedps-fieldnotes-on-ai-an-introduction"
-  ],
+  "findings": {},
   "emails": {
     "20261203T020519Z-03f9da4f": "accepted by Gmail SMTP",
     "20261203T021921Z-18d0a322": "accepted by Gmail SMTP",
     "20261203T032437Z-017f4661": "accepted by Gmail SMTP"
-  },
-  "findings": {}
+  }
 }
