@@ -11,15 +11,21 @@ def evaluate_claim(claim: Claim, sources: list[RetrievedSource]) -> Finding | No
     if not sources:
         return None
     source = sources[0]
-    low_text = source.text.lower()
+    evidence_line = _supporting_passage(source.text, claim.quotation, claim.project)
+    low_evidence = evidence_line.lower()
     low_claim = claim.quotation.lower()
-    negative = any(term in low_text for term in NEGATIVE_TERMS)
-    positive = any(term in low_text for term in POSITIVE_TERMS)
+    project_is_named = claim.project.lower() in low_evidence
+    correction_is_supported = (
+        project_is_named
+        and any(term in low_evidence for term in NEGATIVE_TERMS)
+        and any(term in low_claim for term in POSITIVE_TERMS)
+    )
+    positive = project_is_named and any(term in low_evidence for term in POSITIVE_TERMS)
 
-    if negative:
+    if correction_is_supported:
         classification = "Evidence supports a correction"
-        changed = "The source describes a discontinuation, deprecation, or loss of support."
-        action = "Update or flag the quotation for review"
+        changed = "The retrieved source specifically reports a changed or ended status."
+        action = "Update this passage; the retrieved evidence contradicts its current status."
     elif positive and claim.claim_type in ("maintenance", "availability_or_release"):
         classification = "No actionable change found in the sources checked"
         changed = "The retrieved evidence did not identify a specific contradiction."
@@ -29,7 +35,6 @@ def evaluate_claim(claim: Claim, sources: list[RetrievedSource]) -> Finding | No
         changed = "The retrieved evidence is not specific enough to confirm or contradict the quotation."
         action = "Review manually"
 
-    evidence_line = _supporting_passage(source.text, claim.quotation)
     locations = [
         {
             "source_type": occurrence.source_type,
@@ -42,10 +47,8 @@ def evaluate_claim(claim: Claim, sources: list[RetrievedSource]) -> Finding | No
         }
         for occurrence in claim.occurrences
     ]
-    if evidence_line:
-        evidence_passage = evidence_line
-    else:
-        evidence_passage = " ".join(source.text.split())[:500]
+    evidence_passage = evidence_line or " ".join(source.text.split())[:500]
+    suggested_wording = evidence_line if correction_is_supported else ""
     return Finding(
         classification=classification,
         claim_id=claim.claim_id,
@@ -57,18 +60,26 @@ def evaluate_claim(claim: Claim, sources: list[RetrievedSource]) -> Finding | No
         source_date=source.publication_date,
         retrieval_date=source.retrieved_at,
         suggested_action=action,
-        suggested_wording="",
-        uncertainty="Verify the retrieved evidence and exact subject before editing.",
+        suggested_wording=suggested_wording,
+        uncertainty=(
+            "The replacement wording is quoted directly from retrieved evidence; "
+            "review it in context before updating."
+            if suggested_wording
+            else "The evidence does not support a safe replacement sentence; review manually."
+        ),
         affected_locations=locations,
     )
 
 
-def _supporting_passage(text: str, quotation: str) -> str:
+def _supporting_passage(text: str, quotation: str, project: str) -> str:
     sentences = re.split(r"(?<=[.!?])\s+", text)
     quotation_terms = set(re.findall(r"[A-Za-z][A-Za-z0-9_-]{3,}", quotation.lower()))
     scored = []
     for sentence in sentences:
-        words = set(re.findall(r"[A-Za-z][A-Za-z0-9_-]{3,}", sentence.lower()))
+        low_sentence = sentence.lower()
+        if project.lower() not in low_sentence:
+            continue
+        words = set(re.findall(r"[A-Za-z][A-Za-z0-9_-]{3,}", low_sentence))
         score = len(quotation_terms & words)
         if score:
             scored.append((score, sentence.strip()))

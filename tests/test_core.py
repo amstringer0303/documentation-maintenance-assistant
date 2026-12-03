@@ -94,6 +94,55 @@ def test_discontinuation_is_actionable(tmp_path):
         retrieved_at="2026-12-01T00:00:00Z",
     )])
     assert finding.classification == "Evidence supports a correction"
+    assert finding.suggested_wording == "Project Aurora was discontinued and is no longer maintained."
+
+
+def test_email_digest_says_what_passage_to_update_and_what_to_replace_it_with():
+    from docs_maintenance.email import build_digest
+    from docs_maintenance.models import Finding, RunActivity, RunReport
+
+    finding = Finding(
+        classification="Evidence supports a correction",
+        claim_id="claim-1",
+        quotation="Project Aurora is currently active and maintained.",
+        project="Project Aurora",
+        changed="The retrieved source specifically reports a changed or ended status.",
+        evidence_url="https://example.com/official-status",
+        evidence_passage="Project Aurora was discontinued and is no longer maintained.",
+        source_date="2026-12-01",
+        retrieval_date="2026-12-02",
+        suggested_action="Update this passage; the retrieved evidence contradicts its current status.",
+        suggested_wording="Project Aurora was discontinued and is no longer maintained.",
+        uncertainty="Quoted directly from retrieved evidence.",
+        affected_locations=[{
+            "source_type": "article",
+            "source_id": "article",
+            "title": "Project guide",
+            "url": "https://example.com/article",
+            "location": "Article paragraph 4",
+            "tab": "Article",
+            "section": "",
+        }],
+    )
+    report = RunReport(
+        run_id="test-run",
+        run_time="2026-12-02T00:00:00Z",
+        documents_read=[],
+        articles_read=[],
+        claims=[],
+        projects=["Project Aurora"],
+        activity=RunActivity(),
+        findings=[finding],
+        completion_status="complete",
+        partial=False,
+    )
+
+    digest = build_digest(report)
+    assert "UPDATE THIS PASSAGE" in digest
+    assert "the available evidence indicates it is out of date" in digest
+    assert finding.quotation in digest
+    assert f"Suggested replacement (quoted from evidence): “{finding.suggested_wording}”" in digest
+    assert "Update the published article" in digest
 
 
 def test_wrong_product_evidence_requires_manual_verification():

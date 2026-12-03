@@ -114,19 +114,29 @@ def build_digest(report: RunReport) -> str:
         lines.append("")
 
     for finding in actionable:
+        if finding.classification == "Evidence supports a correction":
+            action_text = "UPDATE THIS PASSAGE — the available evidence indicates it is out of date."
+        else:
+            action_text = "REVIEW THIS PASSAGE — the evidence is uncertain or conflicting."
         lines.extend([
-            f"Finding: {finding.classification}",
-            f"Quotation: {finding.quotation}",
-            f"What changed: {finding.changed}",
-            f"Evidence: {finding.evidence_url}",
+            action_text,
+            f"Passage to review: “{finding.quotation}”",
+            f"Why: {finding.changed}",
+            f"Evidence passage: “{finding.evidence_passage}”",
+            f"Evidence source: {finding.evidence_url}",
         ])
         for location in finding.affected_locations:
-            if location["source_type"] == "substack":
-                action = "Update the published Substack article"
-            else:
+            if location["source_type"] == "google_doc":
                 action = "Update the Google Doc"
+            else:
+                action = "Update the published article"
             lines.append(f"{action}: {location['title']} — {location['location']} — {location['url']}")
-        lines.append(f"Suggested next step: {finding.suggested_action}")
+        if finding.suggested_wording:
+            lines.append(f"Suggested replacement (quoted from evidence): “{finding.suggested_wording}”")
+        else:
+            lines.append("Suggested replacement: None; the evidence does not establish safe replacement wording.")
+        lines.append(f"Next step: {finding.suggested_action}")
+        lines.append(f"Uncertainty: {finding.uncertainty}")
         lines.append("")
     if not actionable:
         if report.partial:

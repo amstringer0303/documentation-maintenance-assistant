@@ -57,8 +57,12 @@ def report_markdown(report: RunReport) -> str:
                 f"**Affected locations:**",
             ]
             for location in finding.affected_locations:
-                kind = "Update the published Substack article" if location["source_type"] == "substack" else "Update the Google Doc"
+                kind = "Update the Google Doc" if location["source_type"] == "google_doc" else "Update the published article"
                 lines.append(f"- {kind}: {location['title']} — {location['location']} — {location['url']}")
+            if finding.suggested_wording:
+                lines.append(f"**Suggested replacement (quoted from evidence):** {finding.suggested_wording}")
+            else:
+                lines.append("**Suggested replacement:** None; evidence does not establish safe replacement wording.")
     else:
         lines.append("- No actionable changes found in the checked sources")
 
