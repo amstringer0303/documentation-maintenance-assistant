@@ -203,3 +203,45 @@ def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
         "sender@gmail.com", ["work@example.org"], "test", "test body"
     )
     assert result == "accepted by Gmail SMTP"
+
+
+def test_email_digest_explains_partial_coverage():
+    from docs_maintenance.email import build_digest
+    from docs_maintenance.models import RunActivity, RunReport
+
+    report = RunReport(
+        run_id="test-run",
+        run_time="2026-12-03T00:00:00Z",
+        documents_read=[{
+            "title": "Draft",
+            "url": "https://docs.example/draft",
+            "complete": False,
+            "limitation": "Google credentials are missing",
+        }],
+        articles_read=[{
+            "title": "Article",
+            "url": "https://blog.example/article",
+            "complete": False,
+            "limitation": "HTTP 403",
+        }],
+        claims=[],
+        projects=[],
+        activity=RunActivity(
+            failed_sources=[{"url": "Brave Search", "error": "API key is missing"}],
+            unreviewed=[{"claim_id": "claim-1", "reason": "Search failed"}],
+            budgets={
+                "search_queries": {"used": 1, "limit": 40},
+                "pages_read": {"used": 0, "limit": 30},
+            },
+        ),
+        findings=[],
+        completion_status="partial",
+        partial=True,
+    )
+
+    digest = build_digest(report)
+    assert "Google credentials are missing" in digest
+    assert "Brave Search: API key is missing" in digest
+    assert "HTTP 403" in digest
+    assert "Claims/topics not adequately checked: 1" in digest
+    assert "coverage was incomplete" in digest

@@ -74,12 +74,42 @@ def build_digest(report: RunReport) -> str:
                       "Potential update worth reviewing",
                       "Conflicting evidence or unable to verify",
                   )]
+    query_budget = report.activity.budgets.get("search_queries", {})
+    page_budget = report.activity.budgets.get("pages_read", {})
     lines = [
         f"Documentation maintenance run {report.run_id}",
         f"Completion: {report.completion_status}",
+        f"Sources read: {len(report.documents_read)} Google Doc(s), {len(report.articles_read)} article(s)",
+        f"Research: {query_budget.get('used', len(report.activity.queries))} search queries, "
+        f"{page_budget.get('used', len(report.activity.sources_opened))} source pages opened",
         f"Actionable findings: {len(actionable)}",
         "",
     ]
+    coverage_issues = {}
+    for failure in report.activity.failed_sources:
+        coverage_issues[failure["url"]] = failure["error"]
+    for source in report.documents_read + report.articles_read:
+        if not source.get("complete", True):
+            coverage_issues.setdefault(
+                source.get("url") or source.get("source_id", "Source"),
+                source.get("limitation") or "Source could not be read completely",
+            )
+    if report.activity.unreviewed:
+        lines.append(
+            f"Claims/topics not adequately checked: {len(report.activity.unreviewed)}"
+        )
+    if coverage_issues:
+        lines.extend(["Coverage issues:"])
+        lines.extend(f"- {url}: {error}" for url, error in coverage_issues.items())
+    if report.activity.unreviewed:
+        lines.extend(["Unreviewed claims/topics:"])
+        lines.extend(
+            f"- {item['claim_id']}: {item['reason']}"
+            for item in report.activity.unreviewed
+        )
+    if coverage_issues or report.activity.unreviewed:
+        lines.append("")
+
     for finding in actionable:
         lines.extend([
             f"Finding: {finding.classification}",
@@ -96,5 +126,8 @@ def build_digest(report: RunReport) -> str:
         lines.append(f"Suggested next step: {finding.suggested_action}")
         lines.append("")
     if not actionable:
-        lines.append("No actionable changes found in the checked sources")
+        if report.partial:
+            lines.append("No actionable findings were identified; coverage was incomplete.")
+        else:
+            lines.append("No actionable changes found in the checked sources")
     return "\n".join(lines)
