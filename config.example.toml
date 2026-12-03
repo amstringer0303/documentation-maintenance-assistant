@@ -1,0 +1,32 @@
+# Copy to config.toml locally, or enter equivalent values in GitHub Actions vars/secrets.
+[sources]
+google_doc_ids = []
+# Example: ["1AbC..."]
+substack_article_urls = []
+blog_article_urls = []
+# Example: ["https://YOUR-PUBLICATION.example/p/ARTICLE-SLUG"]
+substack_rss_feed = ""
+# Example: "https://YOUR-PUBLICATION.example/feed"
+series_topics = []
+# Example: ["offline AI", "local models"]
+
+[email]
+enabled = false
+provider = "gmail"
+sender = ""
+recipients = []
+send_no_findings = false
+
+[models]
+openai_model = "gpt-4o-mini"
+
+[budgets]
+search_queries = 40
+pages_read = 30
+model_calls = 20
+runtime_seconds = 900
+
+[state]
+# For local runs: review_state.json. In Actions, use the state branch checkout.
+path = "review_state.json"
+branch = "docs-maintenance-state"

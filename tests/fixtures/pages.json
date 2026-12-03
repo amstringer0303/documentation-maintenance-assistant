@@ -1,0 +1,7 @@
+{
+  "https://fixture.example/aurora-status": {
+    "title": "Project Aurora official status",
+    "text": "Project Aurora is currently active and maintained. Official documentation supports offline operation.",
+    "publication_date": "2026-11-30"
+  }
+}

@@ -1,0 +1,107 @@
+name: Weekly documentation review
+
+on:
+  schedule:
+    # GitHub schedules in UTC. The Python guard runs only at 6:00 in Los Angeles.
+    - cron: "0 13,14 * * 4"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (never send email or change alert history)"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: documentation-maintenance
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+
+      - name: Skip unless 6:00 America/Los_Angeles on Thursday
+        if: github.event_name == 'schedule'
+        id: clock_guard
+        shell: python
+        run: |
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo("America/Los_Angeles"))
+          print(f"Los Angeles time: {now.isoformat()}")
+          run = now.weekday() == 3 and now.hour == 6
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"run={str(run).lower()}\n")
+
+      - uses: actions/setup-python@v6
+        if: github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true'
+        run: pip install -e .
+
+      - name: Restore persistent state
+        if: github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true'
+        env:
+          STATE_BRANCH: docs-maintenance-state
+        run: |
+          git fetch origin "$STATE_BRANCH:$STATE_BRANCH" 2>/dev/null || true
+          if git show-ref --verify --quiet "refs/heads/$STATE_BRANCH"; then
+            git show "$STATE_BRANCH:review_state.json" > review_state.json || true
+          fi
+
+      - name: Run review
+        if: github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true'
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DOCS_MAINTENANCE_CONFIG: config.toml
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            docs-maintenance dry-run
+          else
+            docs-maintenance run
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true')
+        with:
+          name: documentation-maintenance-report
+          path: reports/
+          if-no-files-found: error
+
+      - name: Save persistent state
+        if: (github.event_name == 'schedule' || inputs.dry_run == false) && (github.event_name == 'workflow_dispatch' || steps.clock_guard.outputs.run == 'true')
+        run: |
+          set -e
+          git fetch origin docs-maintenance-state:refs/remotes/origin/docs-maintenance-state || true
+          if git show-ref --verify --quiet refs/remotes/origin/docs-maintenance-state; then
+            git worktree add -B docs-maintenance-state /tmp/docs-maintenance-state refs/remotes/origin/docs-maintenance-state
+          else
+            git worktree add --detach /tmp/docs-maintenance-state HEAD
+            cd /tmp/docs-maintenance-state
+            git switch --orphan docs-maintenance-state
+            git rm -rf .
+          fi
+          cd /tmp/docs-maintenance-state
+          cp "$GITHUB_WORKSPACE/review_state.json" review_state.json
+          git add review_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update documentation maintenance state"
+            git push origin HEAD:docs-maintenance-state
+          fi

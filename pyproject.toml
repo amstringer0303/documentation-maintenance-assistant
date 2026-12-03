@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docs-maintenance-assistant"
+version = "0.1.0"
+description = "Local research and notification assistant for documentation maintenance"
+requires-python = ">=3.12"
+dependencies = [
+  "requests>=2.32,<3",
+  "PyJWT>=2.10,<3",
+]
+
+[project.scripts]
+docs-maintenance = "docs_maintenance.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["docs_maintenance*"]

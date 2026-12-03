@@ -1,0 +1,27 @@
+# Public configuration only. Never put credentials in this file.
+[sources]
+google_doc_ids = ["1hULCvMzU5_0jTh694nUxsneCloJVfhJB"]
+substack_article_urls = ["https://openenvironmentaldataproject.substack.com/p/oedps-fieldnotes-on-ai-an-introduction"]
+blog_article_urls = ["https://ollama.com/blog/llama3"]
+substack_rss_feed = ""
+series_topics = []
+
+[email]
+enabled = true
+provider = "gmail"
+sender = "amstringer0303@gmail.com"
+recipients = ["ana@openenvironmentaldata.org"]
+send_no_findings = false
+
+[models]
+openai_model = "gpt-4o-mini"
+
+[budgets]
+search_queries = 40
+pages_read = 30
+model_calls = 20
+runtime_seconds = 900
+
+[state]
+path = "review_state.json"
+branch = "docs-maintenance-state"

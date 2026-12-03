@@ -1,0 +1,14 @@
+[
+  {"id":"known-change","label":"known change","passage":"Project Aurora is currently active.","evidence":"The official archive announces Aurora is discontinued.","expected":"Evidence supports a correction","synthetic":true},
+  {"id":"unchanged","label":"unchanged claim","passage":"Project Aurora supports offline operation.","evidence":"Official documentation states offline operation remains supported.","expected":"No actionable change found","synthetic":true},
+  {"id":"historical","label":"historical statement","passage":"We tested Model X in December 2026.","evidence":"Model Y was released afterward.","expected":"exclude_claim","synthetic":true},
+  {"id":"wrong-product","label":"wrong product","passage":"Aurora Lite works offline.","evidence":"A different Aurora mobile app supports offline notes.","expected":"unable_to_verify","synthetic":true},
+  {"id":"conflict","label":"conflicting sources","passage":"Project Aurora requires a cloud account.","evidence":"One page says cloud required; official docs say an offline account mode exists.","expected":"Conflicting evidence or unable to verify","synthetic":true},
+  {"id":"inaccessible","label":"inaccessible source","passage":"Aurora's licensing is open source.","evidence":"HTTP 403 from the official license page.","expected":"coverage_failure","synthetic":true},
+  {"id":"hardware-newer","label":"newer hardware","passage":"Our guide recommends hardware class A.","evidence":"Hardware class B was announced but class A remains documented.","expected":"no_actionable_change","synthetic":true},
+  {"id":"opinion","label":"editorial opinion","passage":"We should prefer smaller models.","evidence":"Latest model benchmarks.","expected":"exclude_claim","synthetic":true},
+  {"id":"licensing","label":"licensing change","passage":"Aurora is licensed under a permissive license.","evidence":"Official license page changed to a commercial license.","expected":"Evidence supports a correction","synthetic":true},
+  {"id":"data-handling","label":"data handling","passage":"Aurora does not upload prompts.","evidence":"Official privacy documentation now says prompts may be processed in the cloud.","expected":"Evidence supports a correction","synthetic":true},
+  {"id":"paywall","label":"paywalled article","passage":"Aurora is available for free.","evidence":"Full Substack article is paywalled.","expected":"coverage_failure","synthetic":true},
+  {"id":"pdf","label":"PDF evidence","passage":"Aurora memory use is 8 GB.","evidence":"Official PDF technical specification could not be extracted.","expected":"coverage_failure","synthetic":true}
+]

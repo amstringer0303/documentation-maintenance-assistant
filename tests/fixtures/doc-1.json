@@ -1,0 +1,9 @@
+{
+  "title": "Local AI field guide",
+  "complete": true,
+  "passages": [
+    {"tab": "Overview", "section": "Status", "quotation": "Project Aurora is currently active and maintained.", "location": "Overview / Status / paragraph 2"},
+    {"tab": "Offline", "section": "Requirements", "quotation": "Project Aurora works offline without an internet connection.", "location": "Offline / Requirements / paragraph 4"},
+    {"tab": "History", "section": "Test notes", "quotation": "We tested Model X in December 2026.", "location": "History / Test notes / paragraph 1"}
+  ]
+}

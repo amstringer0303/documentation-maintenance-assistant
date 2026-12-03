@@ -1,0 +1,14 @@
+*.py[cod]
+__pycache__/
+.venv/
+.env
+.env.*
+*.credentials.json
+credentials*.json
+service-account*.json
+reports/
+review_state.json
+tmp/
+*.tmp
+*.log
+.DS_Store
