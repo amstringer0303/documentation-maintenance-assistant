@@ -96,9 +96,10 @@ jobs:
             git worktree add --detach /tmp/docs-maintenance-state HEAD
             cd /tmp/docs-maintenance-state
             git switch --orphan docs-maintenance-state
-            git rm -rf .
           fi
           cd /tmp/docs-maintenance-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp "$GITHUB_WORKSPACE/review_state.json" review_state.json
           git add review_state.json
           if ! git diff --cached --quiet; then
