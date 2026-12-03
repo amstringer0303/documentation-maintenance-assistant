@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import os
 import smtplib
 import ssl
@@ -52,6 +53,14 @@ class GmailSMTPEmail:
         message["To"] = ", ".join(recipients)
         message["Subject"] = subject
         message.set_content(body)
+        html_body = "".join(
+            f"<p>{html.escape(line)}</p>" if line else "<br>"
+            for line in body.splitlines()
+        )
+        message.add_alternative(
+            f"<html><body>{html_body}</body></html>",
+            subtype="html",
+        )
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
             server.starttls(context=ssl.create_default_context())
             server.login(sender, self.app_password)

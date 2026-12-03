@@ -246,10 +246,14 @@ def test_gmail_smtp_sends_to_configured_recipient(monkeypatch):
         def send_message(self, message):
             self.sent.append(message)
             assert message["To"] == "work@example.org"
+            plain_body = message.get_body(preferencelist=("plain",)).get_content()
+            html_body = message.get_body(preferencelist=("html",)).get_content()
+            assert "first line\nsecond line" in plain_body
+            assert "<p>first line</p><p>second line</p>" in html_body
 
     monkeypatch.setattr("docs_maintenance.email.smtplib.SMTP", FakeSMTP)
     result = GmailSMTPEmail("app-password").send(
-        "sender@gmail.com", ["work@example.org"], "test", "test body"
+        "sender@gmail.com", ["work@example.org"], "test", "first line\nsecond line"
     )
     assert result == "accepted by Gmail SMTP"
 
