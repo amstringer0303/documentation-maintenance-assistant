@@ -76,10 +76,13 @@ def build_digest(report: RunReport) -> str:
                   )]
     query_budget = report.activity.budgets.get("search_queries", {})
     page_budget = report.activity.budgets.get("pages_read", {})
+    documents_read = sum(bool(source.get("complete", True)) for source in report.documents_read)
+    articles_read = sum(bool(source.get("complete", True)) for source in report.articles_read)
     lines = [
         f"Documentation maintenance run {report.run_id}",
         f"Completion: {report.completion_status}",
-        f"Sources read: {len(report.documents_read)} Google Doc(s), {len(report.articles_read)} article(s)",
+        f"Sources fully read: {documents_read}/{len(report.documents_read)} Google Doc(s), "
+        f"{articles_read}/{len(report.articles_read)} article(s)",
         f"Research: {query_budget.get('used', len(report.activity.queries))} search queries, "
         f"{page_budget.get('used', len(report.activity.sources_opened))} source pages opened",
         f"Actionable findings: {len(actionable)}",

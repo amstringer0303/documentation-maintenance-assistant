@@ -240,6 +240,7 @@ def test_email_digest_explains_partial_coverage():
     )
 
     digest = build_digest(report)
+    assert "Sources fully read: 0/1 Google Doc(s), 0/1 article(s)" in digest
     assert "Google credentials are missing" in digest
     assert "Brave Search: API key is missing" in digest
     assert "HTTP 403" in digest
