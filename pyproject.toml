@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Local research and notification assistant for documentation maintenance"
 requires-python = ">=3.12"
 dependencies = [
+  "markdown-it-py[linkify]>=4,<5",
   "requests>=2.32,<3",
   "PyJWT>=2.10,<3",
 ]
